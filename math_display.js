@@ -12,6 +12,9 @@ function renderMathBlocks(container, expressions) {
       });
       const math = source.querySelector('math');
       if (!math) throw new Error('KaTeX did not produce MathML');
+      for (const text of math.querySelectorAll('mtext')) {
+        if (text.children.length) text.textContent = text.textContent;
+      }
       math.setAttribute('display', 'block');
       block.append(math);
     } catch (error) {
