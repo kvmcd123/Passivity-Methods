@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Passivity Index Routes</title>
+<style>
+:root{color-scheme:light;--ink:#17364a;--muted:#506676;--line:#cbd9de;--paper:#f7f9f8;--blue:#244e73;--green:#216358}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1410px;margin:auto;padding:42px clamp(16px,4vw,56px) 38px}
+header{text-align:center;margin-bottom:28px}h1,h2,h3{line-height:1.15}h1{font:700 clamp(32px,5vw,54px)/1.05 Georgia,serif;margin:0 0 12px}
+p{margin:0 0 12px}header p,.note{color:var(--muted)}h2{font-size:19px;margin:0}h3{font-size:15px;margin:0 0 8px}.tree{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.branch{--accent:var(--blue);--tint:#e7eff8;min-width:0}.branch.unknown{--accent:var(--green);--tint:#e7f2ed}
+.branch h2,.root{padding:10px;text-align:center;border-radius:8px;background:var(--tint);color:var(--accent)}
+.root{background:var(--ink);color:white;width:max-content;max-width:100%;margin:auto;font-weight:700}
+.branch>.lanes,.tree{position:relative;padding-top:14px}.tree:before,.lanes:before{content:"";position:absolute;top:0;left:25%;right:25%;height:13px;border:1px solid #a6bbc2;border-bottom:0}
+.lanes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lane{padding:12px 9px 9px;border:1px solid var(--line);border-radius:10px;background:white;min-width:0}
+.lane>h3{color:var(--accent);padding:0 4px;min-height:34px}
+.track+.track{margin-top:15px}.track h4{font-size:12px;margin:0 0 5px;padding:5px 7px;background:var(--tint);color:var(--accent);border-radius:5px}
+button{font:inherit;cursor:pointer}.method{width:100%;padding:8px 7px;margin:0 0 5px;text-align:left;border:1px solid #dce5e8;background:white;color:var(--ink);border-radius:6px;font-weight:650;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:5px}
+.method:hover{border-color:var(--accent);background:var(--tint)}button:focus-visible{outline:3px solid #b0610a;outline-offset:2px}
+.badge{display:inline-block;white-space:nowrap;font-size:11px;font-weight:700;padding:2px 6px;border-radius:12px;color:#27485a;background:#eaf0f3}
+.C{background:#e4f3ea;color:#22583e}.L{background:#fff1d8;color:#794a12}.E{background:#e8f0fa;color:#2f597e}.V{background:#f0eaf8;color:#624680}
+.legend{display:flex;flex-wrap:wrap;gap:7px;margin:18px 0}.note{font-size:14px}
+dialog{border:1px solid var(--line);border-radius:16px;color:var(--ink);width:min(660px,calc(100% - 28px));max-height:88vh;padding:24px;box-shadow:0 16px 55px #17364a40}
+dialog::backdrop{background:#142d42a3}.dialog-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}.close{background:white;border:1px solid var(--line);border-radius:7px;color:var(--ink);padding:5px 10px}dialog h2{font:700 29px/1.13 Georgia,serif;margin-bottom:14px}dialog h3{margin:17px 0 6px}ol{padding-left:24px;margin:0}li+li{margin-top:4px}.result{background:#eff5f4;padding:12px 14px;border-radius:8px;margin-top:16px}.result p{margin:0}
+@media(max-width:880px){.tree{grid-template-columns:1fr}.tree:before{display:none}.lane>h3{min-height:0}}
+@media(max-width:490px){.lanes{grid-template-columns:1fr}.lanes:before{display:none}main{padding-top:25px}}
+math{color:inherit;font-size:1.08em} #supply-formula{display:inline-block;margin:0 .2em}
+dialog{width:min(850px,calc(100% - 28px))}
+.equations{white-space:pre-wrap;overflow-wrap:anywhere;background:#f2f6f7;border-left:3px solid #216358;padding:12px;font:14px/1.55 Consolas,monospace}
+.example{background:#fff8e9;border-radius:8px;padding:12px 14px}
+.code-links a{margin-right:1em}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Passivity Index Routes</h1><p>Select a method to see when to use it, how to apply it, and what it establishes.</p></header>
+<div class="root">Model and Dynamics</div>
+<div class="tree" id="tree"></div>
+<div class="legend" id="legend" aria-label="Result types"></div>
+<p class="note">Index convention. <span id="supply-formula"></span> Fix one index at zero to find the other, or sweep one index to trace the joint boundary.</p>
+<p class="note">Examples use equations (61) and (62) of the <a href="https://doi.org/10.5772/intechopen.1007815">book chapter</a> and the forced Van der Pol system in <a href="analysis.tex">analysis.tex</a>. A numerical test, candidate, or stability result is not automatically a passivity certificate.</p>
+</main>
+<dialog id="detail" aria-labelledby="method-title">
+  <div class="dialog-top"><span id="type" class="badge"></span><form method="dialog"><button class="close" autofocus>Close</button></form></div>
+  <h2 id="method-title"></h2>
+  <h3>When to use it</h3><p id="when"></p>
+  <h3>How to use it</h3><ol id="steps"></ol>
+  <h3>Equations and implementation</h3><div id="equations" class="equations"></div>
+  <h3>Assumptions and constraints</h3><p id="assumptions"></p>
+  <div class="example"><h3>Worked example and result</h3><div id="example" class="equations"></div></div>
+  <h3>Example code</h3><p id="code-note" class="note"></p><p id="code-links" class="code-links"></p>
+  <div class="result"><h3>What it establishes</h3><p id="result"></p></div>
+</dialog>
+<script src="method_details.js"></script>
+<script>
+const labels = {C:'Certificate under stated conditions', L:'Local model or probe', E:'Experimental bound or estimate', V:'Candidate requiring verification', D:'Stability domain estimate'};
+const data = [
+ ['Known dynamics', [
+  ['Linear model', [
+   ['KYP / LMI','C','A state-space model and a quadratic passivity supply are available.', ['Choose [[storage]] and require [[positive]] for this certificate.','Expand [[residual]] as a quadratic form in [[x]] and [[u]]. Require its matrix to be positive semidefinite.','Fix [[rho]], maximize [[eps]] over [[P]] and [[eps]], and verify the matrix residual.'], 'A feasible matrix gives certified indices for the specified linear model.'],
+   ['Frequency-domain inequality','C','The transfer matrix is known and the relevant KYP hypotheses hold.', ['Form [[frequency]], where [[Gfreq]] is the frequency response.','Check positive semidefiniteness over all frequencies and handle any boundary poles under the applicable theorem.','Use an analytical bound or a KYP certificate for the all-frequency claim.'], 'A frequency grid gives a screening result. An all-frequency proof under the applicable hypotheses gives a certificate.']
+  ],[
+   ['Difference-system KYP','C','The two trajectories obey the same LTI model.', ['Subtract the state, input, and output equations.','Use a quadratic storage in the state difference and solve the KYP LMI with the difference signals.'], 'A certificate for trajectory differences throughout the LTI model’s domain.'],
+   ['Difference-system frequency test','C','The LTI transfer matrix and the applicable frequency-domain hypotheses are known.', ['Write the difference output as the LTI response to the difference input, accounting for initial conditions.','Apply the frequency inequality for the zero-initial-difference map. Use the applicable KYP result for a storage statement that includes nonzero initial differences.'], 'A frequency test on the difference map, with the scope determined by the initial conditions and theorem used.']
+  ]],
+  ['Nonlinear model',[
+   ['Direct storage or sector bounds','C','You have an energy function or a static nonlinearity with a known sector.', ['Choose [[nonneg]] and compute [[vdot]] along the dynamics.','Subtract the derivative from the indexed supply. Bound the residual analytically over the domain, using a sector bound if applicable.','Maximize one index with the other fixed.'], 'Exact bounds for the chosen storage if the residual minimization is exact.'],
+   ['Subsystem interconnection','C','Subsystem dissipation inequalities and the interconnection are known.', ['Write one storage inequality per subsystem.','Use the wiring equations to combine supplies and eliminate internal ports.','Bound the resulting external supply by the desired indexed supply while retaining a nonnegative aggregate storage.'], 'An index certificate for the interconnected model under the checked wiring and subsystem conditions.'],
+   ['Regional LMI or polynomial SOS','C','You have a bounded polytopic representation or polynomial dynamics and supply.', ['Specify the state and input region.','For an exact or enclosing polytopic representation, check vertex LMIs with a common storage. For polynomial systems, search for an SOS certificate of storage positivity and residual nonnegativity.','Validate the computed certificate and report the region.'], 'Regional certified bounds. An infeasible search leaves other storage choices open.'],
+   ['Equilibrium linearization','L','You know an equilibrium and want the passivity indices of the first-order model.', ['Shift state, input, and output to deviations from the equilibrium.','Compute the Jacobians [[A]], [[B]], [[C]], and [[D]].','Apply KYP or a frequency-domain test to the resulting linear system.'], 'Indices for the linearized model. A nonlinear neighborhood claim requires a separate residual bound.'],
+   ['Classical Zubov PDE','D','You need an attraction region for an equilibrium of an autonomous or fixed-input model.', ['Specify the equilibrium and its associated dynamics.','Solve or approximate the Zubov PDE and verify a sublevel set as an attraction region.','Use the resulting domain as a candidate region for a separate input–output storage check. Confirm the admissible forced trajectories stay in scope.'], 'An attraction-region result. Passivity indices require the indexed supply inequality as an additional check.'],
+   ['Passivity storage PDE with PINN','V','The nonlinear model is available and you want to search numerically for a storage.', ['Choose the supply and derive a storage PDE or inequality for the model class.','Train the physics-informed neural network on the residual and impose storage positivity and normalization.','Fix one index and search over the other. Verify the storage and dissipation inequalities over the full domain, including admissible inputs.'], 'A candidate from training. A certificate requires domain-wide verification.']
+  ],[
+   ['Two-trajectory storage','C','Both trajectories satisfy known nonlinear dynamics.', ['Choose [[pairedpos]] with [[diagonalzero]].','Differentiate W along the two copies of the model.','Verify [[incremental]] throughout the paired domain, with [[du]] and [[dy]].'], 'Incremental indices valid for the trajectory pairs covered by the proof.'],
+   ['Jacobian and differential metric','C','The dynamics are differentiable and you can bound their Jacobians over the operating region.', ['Form the variational dynamics along nominal trajectories.','Choose a differential storage and include the derivative of its metric when it depends on the state.','Verify the tangent supply inequality uniformly and check the path and supply conditions for a differential-to-incremental proof.'], 'A differential certificate. It yields incremental indices when the lifting conditions are satisfied.'],
+   ['Incremental Zubov PDE','D','You need a region where two trajectories approach each other under the dynamics being studied.', ['Lift the model to two copies and identify the invariant diagonal [[diagonal]].','Solve or approximate the incremental Zubov equation and verify the attraction region of the diagonal under the stated input assumptions.','Use that paired domain to check the separate incremental storage inequality.'], 'An incremental stability domain. Incremental passivity indices require the paired input–output supply check.'],
+   ['Lifted passivity PDE with PINN','V','You can evaluate the paired dynamics and want to learn a two-state storage.', ['Build a paired storage W that is nonnegative and vanishes on the diagonal.','Train on the lifted passivity residual using input and output differences.','Verify the diagonal condition and the inequality over the paired state and input domain.'], 'A learned incremental storage candidate, with a certificate only after verification.']
+  ]]
+ ]],
+ ['Unknown dynamics', [
+  ['Inputs and outputs measured',[
+   ['Integral supply test','E','You can start at zero normalized storage or verify the state returns to its initial value.', ['Record synchronized input and output signals.','Integrate [[work]], [[eu]], and [[ey]].','Intersect the necessary constraints [[constraint]] across valid trials, allowing for measurement and integration error.'], 'An experimental outer bound. A reliable violation rules out a pair under the initialization and measurement assumptions.'],
+   ['Stochastic input sampling','E','You can repeat tests with randomized admissible inputs.', ['Choose an input distribution and describe the amplitude, frequency, duration, and reset conditions.','Run trials and apply the integral supply test. Refine sampling near informative inputs.','Use independent validation if reporting violation frequency under that distribution.'], 'An empirical outer bound and, with suitable validation, a distribution-specific estimate of violation risk.'],
+   ['Gradient descent on inputs','E','You can run repeatable experiments and estimate how the supply changes with the input.', ['Parameterize the input and enforce amplitude or energy limits.','At fixed [[rho]], minimize [[quotient]] over trials with [[nonzero]], using a suitable gradient estimate.','Verify the final value by replaying the input.'], 'A search for stronger counterexamples. Published convergence guarantees apply under specific LTI assumptions.']
+  ],[
+   ['Paired input-output experiments','E','Two input–output trajectories can start at the same state, or a paired state cycle can be verified.', ['Record both runs and synchronize their time bases.','Compute input and output differences, then form the integral supply constraint using those differences.','Combine the necessary inequalities from multiple initializations and input pairs.'], 'An experimental outer bound for incremental indices under the paired initialization conditions.'],
+   ['Small perturbation experiments','L','You can replay a nominal run and inject small input perturbations.', ['Run the nominal and perturbed experiments with matched initial conditions.','Subtract the outputs and repeat at decreasing perturbation sizes to examine local scaling.','Apply the supply test to the measured differences and report the nominal trajectory and perturbation range.'], 'Evidence about local differential behavior near the tested runs.']
+  ]],
+  ['State trajectories also measured',[
+   ['Fit storage from segments','V','You have state, input, and output trajectories.', ['Choose a parameterized nonnegative storage.','Fit the storage so that [[segment]] holds for each measured segment.','Verify the result over the operating domain with a model or a justified uncertainty bound.'], 'A storage candidate supported by the measured data.'],
+   ['Identify a model and error set','C','Data and prior assumptions support an identified model with justified uncertainty bounds.', ['Fit a model and bound the uncertainty on the operating region.','Apply a robust storage inequality that holds for every admissible model.','Report the certified indices together with the validity of the error set.'], 'Certified bounds when the uncertainty set contains the true dynamics and the robust inequality holds.']
+  ],[
+   ['Fit storage on state pairs','V','You have aligned pairs of state, input, and output trajectories.', ['Parameterize [[paired]] so that [[pairedpos]] and [[diagonalzero]].','Fit changes in W against integrals of the difference-signal supply.','Verify the paired inequality beyond the training segments.'], 'A candidate two-trajectory storage.'],
+   ['Estimate local Jacobians','L','State perturbations and input perturbations are observable at operating points of interest.', ['Use independent perturbation directions to excite relevant states and inputs.','Fit the local variational model and check prediction error on held-out perturbations.','Analyze passivity of that local model and report its operating point.'], 'A local model estimate whose scope depends on the perturbation data.'],
+   ['Bound Jacobian uncertainty','C','You can bound the variational model errors uniformly on the operating domain.', ['Build a justified uncertainty set for the state and port Jacobians.','Verify a differential storage inequality for every admissible Jacobian.','Check the integration conditions that connect the differential result to finite differences.'], 'A uniform differential certificate, and an incremental certificate if the lifting conditions hold.']
+  ]]
+ ]]
+];
+const formulas = {"supply":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><msub><mi>w</mi><mrow><mi>ϵ</mi><mo separator=\"true\">,</mo><mi>ρ</mi></mrow></msub><mo stretchy=\"false\">(</mo><mi>u</mi><mo separator=\"true\">,</mo><mi>y</mi><mo stretchy=\"false\">)</mo><mo>=</mo><msup><mi>u</mi><mi mathvariant=\"normal\">⊤</mi></msup><mi>y</mi><mo>−</mo><mfrac><mi>ϵ</mi><mn>2</mn></mfrac><mo stretchy=\"false\">∥</mo><mi>u</mi><msup><mo stretchy=\"false\">∥</mo><mn>2</mn></msup><mo>−</mo><mfrac><mi>ρ</mi><mn>2</mn></mfrac><mo stretchy=\"false\">∥</mo><mi>y</mi><msup><mo stretchy=\"false\">∥</mo><mn>2</mn></msup></mrow><annotation encoding=\"application/x-tex\">w_{\\epsilon,\\rho}(u,y)=u^\\top y-\\frac{\\epsilon}{2}\\lVert u\\rVert^2-\\frac{\\rho}{2}\\lVert y\\rVert^2</annotation></semantics></math></span>","storage":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>V</mi><mo stretchy=\"false\">(</mo><mi>x</mi><mo stretchy=\"false\">)</mo><mo>=</mo><mstyle scriptlevel=\"0\" displaystyle=\"false\"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><msup><mi>x</mi><mi mathvariant=\"normal\">⊤</mi></msup><mi>P</mi><mi>x</mi></mrow><annotation encoding=\"application/x-tex\">V(x)=\\tfrac12 x^\\top P x</annotation></semantics></math></span>","positive":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>P</mi><mo>≻</mo><mn>0</mn></mrow><annotation encoding=\"application/x-tex\">P\\succ0</annotation></semantics></math></span>","residual":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mn>2</mn><mo stretchy=\"false\">(</mo><msub><mi>w</mi><mrow><mi>ϵ</mi><mo separator=\"true\">,</mo><mi>ρ</mi></mrow></msub><mo>−</mo><mover accent=\"true\"><mi>V</mi><mo>˙</mo></mover><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">2(w_{\\epsilon,\\rho}-\\dot V)</annotation></semantics></math></span>","x":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>x</mi></mrow><annotation encoding=\"application/x-tex\">x</annotation></semantics></math></span>","u":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>u</mi></mrow><annotation encoding=\"application/x-tex\">u</annotation></semantics></math></span>","P":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>P</mi></mrow><annotation encoding=\"application/x-tex\">P</annotation></semantics></math></span>","A":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>A</mi></mrow><annotation encoding=\"application/x-tex\">A</annotation></semantics></math></span>","B":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>B</mi></mrow><annotation encoding=\"application/x-tex\">B</annotation></semantics></math></span>","C":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>C</mi></mrow><annotation encoding=\"application/x-tex\">C</annotation></semantics></math></span>","D":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>D</mi></mrow><annotation encoding=\"application/x-tex\">D</annotation></semantics></math></span>","rho":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>ρ</mi></mrow><annotation encoding=\"application/x-tex\">\\rho</annotation></semantics></math></span>","eps":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>ϵ</mi></mrow><annotation encoding=\"application/x-tex\">\\epsilon</annotation></semantics></math></span>","frequency":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>G</mi><mo stretchy=\"false\">(</mo><mi>j</mi><mi>ω</mi><mo stretchy=\"false\">)</mo><mo>+</mo><mi>G</mi><mo stretchy=\"false\">(</mo><mi>j</mi><mi>ω</mi><msup><mo stretchy=\"false\">)</mo><mo>∗</mo></msup><mo>−</mo><mi>ϵ</mi><mi>I</mi><mo>−</mo><mi>ρ</mi><mi>G</mi><mo stretchy=\"false\">(</mo><mi>j</mi><mi>ω</mi><msup><mo stretchy=\"false\">)</mo><mo>∗</mo></msup><mi>G</mi><mo stretchy=\"false\">(</mo><mi>j</mi><mi>ω</mi><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">G(j\\omega)+G(j\\omega)^*-\\epsilon I-\\rho G(j\\omega)^*G(j\\omega)</annotation></semantics></math></span>","Gfreq":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>G</mi><mo stretchy=\"false\">(</mo><mi>j</mi><mi>ω</mi><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">G(j\\omega)</annotation></semantics></math></span>","paired":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>W</mi><mo stretchy=\"false\">(</mo><msub><mi>x</mi><mi>a</mi></msub><mo separator=\"true\">,</mo><msub><mi>x</mi><mi>b</mi></msub><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">W(x_a,x_b)</annotation></semantics></math></span>","pairedpos":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>W</mi><mo stretchy=\"false\">(</mo><msub><mi>x</mi><mi>a</mi></msub><mo separator=\"true\">,</mo><msub><mi>x</mi><mi>b</mi></msub><mo stretchy=\"false\">)</mo><mo>≥</mo><mn>0</mn></mrow><annotation encoding=\"application/x-tex\">W(x_a,x_b)\\ge0</annotation></semantics></math></span>","diagonalzero":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>W</mi><mo stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>x</mi><mo stretchy=\"false\">)</mo><mo>=</mo><mn>0</mn></mrow><annotation encoding=\"application/x-tex\">W(x,x)=0</annotation></semantics></math></span>","incremental":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mover accent=\"true\"><mi>W</mi><mo>˙</mo></mover><mo>≤</mo><msub><mi>w</mi><mrow><mi>ϵ</mi><mo separator=\"true\">,</mo><mi>ρ</mi></mrow></msub><mo stretchy=\"false\">(</mo><mi mathvariant=\"normal\">Δ</mi><mi>u</mi><mo separator=\"true\">,</mo><mi mathvariant=\"normal\">Δ</mi><mi>y</mi><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">\\dot W\\le w_{\\epsilon,\\rho}(\\Delta u,\\Delta y)</annotation></semantics></math></span>","du":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi mathvariant=\"normal\">Δ</mi><mi>u</mi><mo>=</mo><msub><mi>u</mi><mi>a</mi></msub><mo>−</mo><msub><mi>u</mi><mi>b</mi></msub></mrow><annotation encoding=\"application/x-tex\">\\Delta u=u_a-u_b</annotation></semantics></math></span>","dy":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi mathvariant=\"normal\">Δ</mi><mi>y</mi><mo>=</mo><msub><mi>y</mi><mi>a</mi></msub><mo>−</mo><msub><mi>y</mi><mi>b</mi></msub></mrow><annotation encoding=\"application/x-tex\">\\Delta y=y_a-y_b</annotation></semantics></math></span>","diagonal":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><msub><mi>x</mi><mi>a</mi></msub><mo>=</mo><msub><mi>x</mi><mi>b</mi></msub></mrow><annotation encoding=\"application/x-tex\">x_a=x_b</annotation></semantics></math></span>","work":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>W</mi><mo>=</mo><msubsup><mo>∫</mo><mn>0</mn><mi>T</mi></msubsup><msup><mi>u</mi><mi mathvariant=\"normal\">⊤</mi></msup><mi>y</mi><mtext> </mtext><mi>d</mi><mi>t</mi></mrow><annotation encoding=\"application/x-tex\">W=\\int_0^T u^\\top y\\,dt</annotation></semantics></math></span>","eu":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><msub><mi>E</mi><mi>u</mi></msub><mo>=</mo><msubsup><mo>∫</mo><mn>0</mn><mi>T</mi></msubsup><mo stretchy=\"false\">∥</mo><mi>u</mi><msup><mo stretchy=\"false\">∥</mo><mn>2</mn></msup><mtext> </mtext><mi>d</mi><mi>t</mi></mrow><annotation encoding=\"application/x-tex\">E_u=\\int_0^T\\lVert u\\rVert^2\\,dt</annotation></semantics></math></span>","ey":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><msub><mi>E</mi><mi>y</mi></msub><mo>=</mo><msubsup><mo>∫</mo><mn>0</mn><mi>T</mi></msubsup><mo stretchy=\"false\">∥</mo><mi>y</mi><msup><mo stretchy=\"false\">∥</mo><mn>2</mn></msup><mtext> </mtext><mi>d</mi><mi>t</mi></mrow><annotation encoding=\"application/x-tex\">E_y=\\int_0^T\\lVert y\\rVert^2\\,dt</annotation></semantics></math></span>","constraint":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>ϵ</mi><msub><mi>E</mi><mi>u</mi></msub><mo>+</mo><mi>ρ</mi><msub><mi>E</mi><mi>y</mi></msub><mo>≤</mo><mn>2</mn><mi>W</mi></mrow><annotation encoding=\"application/x-tex\">\\epsilon E_u+\\rho E_y\\le 2W</annotation></semantics></math></span>","quotient":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mfrac><mrow><mn>2</mn><mi>W</mi><mo>−</mo><mi>ρ</mi><msub><mi>E</mi><mi>y</mi></msub></mrow><msub><mi>E</mi><mi>u</mi></msub></mfrac></mrow><annotation encoding=\"application/x-tex\">\\frac{2W-\\rho E_y}{E_u}</annotation></semantics></math></span>","nonzero":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><msub><mi>E</mi><mi>u</mi></msub><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding=\"application/x-tex\">E_u&gt;0</annotation></semantics></math></span>","segment":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>V</mi><mo stretchy=\"false\">(</mo><mi>x</mi><mo stretchy=\"false\">(</mo><msub><mi>t</mi><mi>b</mi></msub><mo stretchy=\"false\">)</mo><mo stretchy=\"false\">)</mo><mo>−</mo><mi>V</mi><mo stretchy=\"false\">(</mo><mi>x</mi><mo stretchy=\"false\">(</mo><msub><mi>t</mi><mi>a</mi></msub><mo stretchy=\"false\">)</mo><mo stretchy=\"false\">)</mo><mo>≤</mo><msubsup><mo>∫</mo><msub><mi>t</mi><mi>a</mi></msub><msub><mi>t</mi><mi>b</mi></msub></msubsup><msub><mi>w</mi><mrow><mi>ϵ</mi><mo separator=\"true\">,</mo><mi>ρ</mi></mrow></msub><mo stretchy=\"false\">(</mo><mi>u</mi><mo separator=\"true\">,</mo><mi>y</mi><mo stretchy=\"false\">)</mo><mtext> </mtext><mi>d</mi><mi>t</mi></mrow><annotation encoding=\"application/x-tex\">V(x(t_b))-V(x(t_a))\\le\\int_{t_a}^{t_b}w_{\\epsilon,\\rho}(u,y)\\,dt</annotation></semantics></math></span>","nonneg":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>V</mi><mo stretchy=\"false\">(</mo><mi>x</mi><mo stretchy=\"false\">)</mo><mo>≥</mo><mn>0</mn></mrow><annotation encoding=\"application/x-tex\">V(x)\\ge0</annotation></semantics></math></span>","vdot":"<span class=\"katex\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mover accent=\"true\"><mi>V</mi><mo>˙</mo></mover><mo>=</mo><mi mathvariant=\"normal\">∇</mi><mi>V</mi><mo stretchy=\"false\">(</mo><mi>x</mi><msup><mo stretchy=\"false\">)</mo><mi mathvariant=\"normal\">⊤</mi></msup><mi>f</mi><mo stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>u</mi><mo stretchy=\"false\">)</mo></mrow><annotation encoding=\"application/x-tex\">\\dot V=\\nabla V(x)^\\top f(x,u)</annotation></semantics></math></span>"};
+const appendMath = (el, source) => {
+ for (const [index, part] of source.split(/\[\[([A-Za-z]+)\]\]/).entries()) {
+  if (index % 2 === 0) el.append(document.createTextNode(part));
+  else {
+   const holder = document.createElement('span');
+   holder.innerHTML = formulas[part];
+   el.append(holder);
+  }
+ }
+};
+const mathLine = source => {
+ const item = document.createElement('li');
+ appendMath(item, source);
+ return item;
+};
+appendMath(document.querySelector('#supply-formula'), '[[supply]]');
+const make = (tag, name, value) => {
+ const el = document.createElement(tag);
+ if (name) el.className = name;
+ if (value) el.textContent = value;
+ return el;
+};
+const dialog = document.querySelector('#detail');
+let opener;
+function openMethod(method, button) {
+ const [title, kind, context, steps, result] = method;
+ opener = button;
+ const badge = document.querySelector('#type');
+ badge.className = 'badge ' + kind;
+ badge.textContent = labels[kind];
+ document.querySelector('#method-title').textContent = title;
+ document.querySelector('#when').textContent = context;
+ document.querySelector('#steps').replaceChildren(...steps.map(mathLine));
+ document.querySelector('#result').textContent = result;
+ const detail = methodDetails[title];
+ document.querySelector('#equations').textContent = detail.equations;
+ document.querySelector('#assumptions').textContent = detail.assumptions;
+ document.querySelector('#example').textContent = detail.example;
+ document.querySelector('#code-note').textContent = detail.note || 'The scripts run the model and the corresponding numerical checks. Results from sampled data do not replace a domain-wide proof.';
+ const links = document.querySelector('#code-links');
+ links.replaceChildren();
+ const code = detail.code || detail.model;
+ for (const [label, href] of [['Python', code + '_examples.py'], ['MATLAB', code + '_examples.m']]) {
+  const link = document.createElement('a');
+  link.textContent = label;
+  link.href = href;
+  links.append(link);
+ }
+ dialog.showModal();
+ dialog.scrollTop = 0;
+}
+dialog.addEventListener('close', () => opener?.focus());
+const tree = document.querySelector('#tree');
+for (const [branch, groups] of data) {
+ const region = make('section','branch' + (branch === 'Unknown dynamics' ? ' unknown' : ''));
+ const lanes = make('div','lanes');
+ region.append(make('h2','',branch),lanes);
+ for (const [group, ordinary, incremental] of groups) {
+  const lane = make('section','lane');
+  lane.append(make('h3','',group));
+  for (const [caption, methods] of [['Ordinary indices',ordinary],['Incremental indices',incremental]]) {
+   const track = make('section','track');
+   track.append(make('h4','',caption));
+   for (const method of methods) {
+    const button = make('button','method');
+    button.type = 'button';
+    const badge = make('span','badge ' + method[1],method[1]);
+    badge.title = labels[method[1]];
+    badge.setAttribute('aria-hidden','true');
+    button.append(make('span','',method[0]),badge);
+    button.addEventListener('click', () => openMethod(method,button));
+    track.append(button);
+   }
+   lane.append(track);
+  }
+  lanes.append(lane);
+ }
+ tree.append(region);
+}
+const legend = document.querySelector('#legend');
+for (const [key,value] of Object.entries(labels)) legend.append(make('span','badge ' + key,key + ' · ' + value));
+</script>
+</body>
+</html>

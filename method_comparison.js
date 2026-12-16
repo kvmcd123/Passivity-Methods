@@ -1,0 +1,27 @@
+// Relative effort is qualitative; it is not a benchmark.
+const comparisonRows = [
+ ['KYP / LMI', 'Moderate', 'Moderate to high', 'A feasible, verified LMI certifies the specified linear model; a chosen storage class can be conservative.'],
+ ['Frequency-domain inequality', 'Low to moderate', 'Low to high', 'All-frequency analysis can certify under the theorem assumptions; a finite grid is only a screen.'],
+ ['Difference-system KYP', 'Moderate', 'Moderate to high', 'Certifies the linear difference dynamics, including nonzero initial differences, when the LMI holds.'],
+ ['Difference-system frequency test', 'Low to moderate', 'Low to high', 'Exact all-frequency results depend on the theorem and initial conditions; a grid is not a proof.'],
+ ['Direct storage or sector bounds', 'Low to high', 'Low to high', 'An analytical residual bound certifies the specified domain and storage; finding a useful storage can be difficult.'],
+ ['Subsystem interconnection', 'Moderate to high', 'Moderate to high', 'A certificate follows from verified subsystem bounds and wiring; composing conservative bounds can lose sharpness.'],
+ ['Regional LMI or polynomial SOS', 'High', 'High', 'A verified certificate covers the stated region and chosen representation; infeasibility need not mean non-passivity.'],
+ ['Equilibrium linearization', 'Low', 'Low to moderate', 'Describes the first-order model at one equilibrium; does not by itself certify a nonlinear neighborhood.'],
+ ['Classical Zubov PDE', 'High', 'High', 'A verified sublevel can give a stability region for fixed dynamics; it is not itself a passivity index.'],
+ ['Passivity storage PDE with PINN', 'High', 'High', 'Training produces a candidate; finite sample loss cannot certify the full domain.'],
+ ['Two-trajectory storage', 'High', 'Moderate to high', 'A domain-wide inequality certifies incremental behavior for the specified trajectory pairs.'],
+ ['Jacobian and differential metric', 'High', 'Moderate to high', 'A uniform differential certificate requires verified bounds; lifting to finite differences needs extra conditions.'],
+ ['Incremental Zubov PDE', 'High', 'High', 'A verified paired-domain result concerns convergence of trajectories, not an incremental passivity index by itself.'],
+ ['Lifted passivity PDE with PINN', 'High', 'High', 'Training on state pairs gives a candidate; verification is needed beyond the training samples.'],
+ ['Integral supply test', 'Low', 'Low per trial', 'Valid trials impose necessary bounds; measurements and integration errors limit conclusions.'],
+ ['Stochastic input sampling', 'Moderate', 'Grows with trials', 'Provides distribution-dependent empirical evidence; unobserved inputs can violate the proposed bound.'],
+ ['Gradient descent on inputs', 'Moderate to high', 'Grows with trials', 'Finds counterexample candidates; convergence to a global bound is not generally guaranteed.'],
+ ['Paired input-output experiments', 'Moderate', 'Grows with trials', 'Yields necessary incremental bounds under matched initial states or verified paired cycles.'],
+ ['Small perturbation experiments', 'Moderate', 'Grows with trials', 'Probes local behavior near tested runs; small signals can be sensitive to measurement noise.'],
+ ['Fit storage from segments', 'Moderate', 'Moderate to high', 'Produces a candidate consistent with observed segments; independent domain verification is needed.'],
+ ['Identify a model and error set', 'High', 'High', 'A robust certificate is valid only if the uncertainty set is justified and contains the true dynamics.'],
+ ['Fit storage on state pairs', 'High', 'High', 'A paired-storage candidate fits measured pairs but may fail elsewhere without verification.'],
+ ['Estimate local Jacobians', 'Moderate', 'Moderate', 'Estimates local dynamics subject to excitation and noise; it does not give a uniform-domain guarantee.'],
+ ['Bound Jacobian uncertainty', 'High', 'High', 'A uniform differential certificate requires a valid enclosure and robust inequality; lifting needs additional conditions.']
+];

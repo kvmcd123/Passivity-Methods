@@ -1,0 +1,320 @@
+\documentclass[11pt]{article}
+\usepackage[margin=.88in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,tabularx,titlesec,fancyhdr}
+\usepackage[colorlinks,allcolors=teal]{hyperref}
+\usepackage{graphicx}
+\definecolor{Navy}{HTML}{17334A}
+\definecolor{Teal}{HTML}{006D68}
+\definecolor{Mint}{HTML}{E9F5F2}
+\definecolor{Amber}{HTML}{FFF2DE}
+\definecolor{Mist}{HTML}{EEF3F7}
+\color{Navy}
+\titleformat{\section}{\Large\bfseries\color{Navy}}{\thesection}{.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{Teal}}{\thesubsection}{.6em}{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small NONLINEAR SYSTEMS}
+\fancyhead[R]{\small FORCED VAN DER POL OSCILLATOR}
+\fancyfoot[R]{\thepage}
+\setlength{\headheight}{14pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\fboxsep}{10pt}
+\newcommand{\panel}[3]{\par\smallskip\noindent\colorbox{#1}{\begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}\textbf{\color{Teal}#2}\par\smallskip #3\end{minipage}}\par\smallskip}
+\hypersetup{pdftitle={Passivity Analysis of the Forced Van der Pol Oscillator},pdfauthor={Kenneth McDonald and Zhihua Qu}}
+\begin{document}
+{\color{Teal}\rule{\linewidth}{1.4pt}}\par
+{\huge\bfseries Passivity Analysis\par}
+{\Large The Forced Van der Pol Oscillator\par}
+\medskip
+{\large Kenneth McDonald and Zhihua Qu\par}
+\newpage
+\section{Nonlinear System}
+Let \(x=(x_1,x_2)^\top\in\mathbb R^2\), \(u,y\in\mathbb R\), and \(\mu\in\mathbb R\).
+\begin{equation}
+\label{eq:model}
+\begin{aligned}
+\dot x_1 &= x_2,\\
+\dot x_2 &= -x_1+\mu(1-x_1^2)x_2+u,\\
+y &=x_2 .
+\end{aligned}
+\end{equation}
+In the mechanical interpretation with normalized mass and stiffness,
+\(x_1\) is displacement, \(x_2\) is velocity, and \(uy\) is the power
+supplied by the force \(u\). The effective damping coefficient is
+\(d(x_1)=\mu(x_1^2-1)\).
+
+\section{Storage and Supply Rate}
+A pointwise dissipation inequality \(\dot V\le w(u,y)\) bounds the
+increase in a nonnegative storage function \(V\) by the integral of
+the supply rate \(w\) along a trajectory \cite{willems,khalil}.
+\panel{Mint}{Passivity index convention}{
+\[
+w_{\epsilon,\rho}(u,y)=uy-\frac{\epsilon}{2}u^2-\frac{\rho}{2}y^2 .
+\]
+The pair \((0,0)\) gives the passivity inequality. With the other
+coefficient zero, a positive \(\epsilon\) gives input strict passivity
+and a positive \(\rho\) gives output strict passivity. A negative
+coefficient represents a shortage on the corresponding channel.
+For the convention \(uy-\nu u^2-\rho_{\mathrm{OFP}}y^2\), use
+\(\nu=\epsilon/2\) and \(\rho_{\mathrm{OFP}}=\rho/2\).
+}
+Choose \(V(x)=\tfrac12x^\top x=\tfrac12(x_1^2+x_2^2)\). Then
+\begin{align}
+\dot V &= x_1x_2+x_2[-x_1+\mu(1-x_1^2)x_2+u]\notag\\
+&=uy+\mu(1-x_1^2)y^2=uy-d(x_1)y^2 . \label{eq:energy}
+\end{align}
+Positive \(d(x_1)\) dissipates energy. Negative \(d(x_1)\) adds energy.
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=1\linewidth]{vanderpol_phase_portrait.png}
+    \caption{Unforced Van der Pol Phase Portraits}
+    \label{fig:vanderpol_phase_portraits}
+\end{figure}
+
+\section{Passivity Bounds}
+Substitute \eqref{eq:energy} into \(\dot V\le w_{\epsilon,\rho}\) and cancel \(uy\).
+\begin{align}
+\mu(1-x_1^2)y^2 &\le -\tfrac{\epsilon}{2}u^2-\tfrac{\rho}{2}y^2 \notag\\
+0 &\le -\epsilon u^2-[\rho+2\mu(1-x_1^2)]y^2. \label{eq:test}
+\end{align}
+The inequality must hold for every admissible state and input. Choosing
+\(y=0,\ u\ne0\) yields \(\epsilon\le0\). Choosing \(u=0,\ y\ne0\) yields
+\begin{equation}
+ \rho\le -2\mu+2\mu x_1^2\qquad \text{for every admissible }x_1. \label{eq:bound}
+\end{equation}
+These conditions also suffice because they make both terms on the
+right-hand side of \eqref{eq:test} nonnegative.
+
+\subsection{Global bounds}
+Taking the infimum in \eqref{eq:bound} over \(x_1\in\mathbb R\) gives
+the full set of global index pairs for the quadratic storage.
+\begin{center}
+\renewcommand{\arraystretch}{1.45}
+\begin{tabularx}{\linewidth}{@{}c l X@{}}
+\toprule
+\rowcolor{Mist}
+\textbf{Parameter} & \textbf{Global pairs for \(V\)} & \textbf{Reason}\\
+\midrule
+\(\mu>0\) & \(\epsilon\le0,\ \rho\le-2\mu\) & Minimum at \(x_1=0\).\\
+\rowcolor{Mint}
+\(\mu=0\) & \(\epsilon\le0,\ \rho\le0\) & Lossless balance, \(\dot V=uy\).\\
+\(\mu<0\) & No finite pair & The bound on \(\rho\) tends to \(-\infty\) as \(|x_1|\to\infty\).\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\panel{Amber}{Scope of the bound}{
+The table characterizes the chosen quadratic storage function.
+A conclusion that covers other storage functions for \(\mu<0\)
+requires a separate argument.
+}
+
+\subsection{Bounds on a state strip}
+For \(a\ge0\), restriction to \(|x_1|\le a\) gives
+\[
+\epsilon\le0,\qquad
+\rho\le 2\min_{|x_1|\le a}d(x_1)=
+\begin{cases}
+-2\mu,&\mu>0,\\
+0,&\mu=0,\\
+-2\mu(1-a^2),&\mu<0.
+\end{cases}
+\]
+For \(\mu<0\), the largest output coefficient is positive for \(a<1\),
+zero for \(a=1\), and negative for \(a>1\). This certificate applies
+over intervals on which \(|x_1(t)|\le a\).
+
+\newpage
+\section{System Representations}
+\subsection{Jacobian}
+Write \(\dot x=f(x,u)\) and \(y=h(x,u)\). The state Jacobian is
+\begin{equation}
+J(x)=D_x f(x,u)=
+\begin{bmatrix}
+0 & 1\\
+-1-2\mu x_1x_2 & \mu(1-x_1^2)
+\end{bmatrix}.
+\label{eq:jac}
+\end{equation}
+The remaining derivative matrices are
+\(B=D_u f=[\,0\;\;1\,]^\top\),
+\(C=D_x h=[\,0\;\;1\,]\), and \(D=D_u h=0\).
+Along a nominal trajectory \((\bar x(t),\bar u(t))\), the Jacobian
+defines the variational system
+\begin{equation}
+\delta\dot x=J(\bar x(t))\delta x+B\delta u,
+\qquad
+\delta y=C\delta x=\delta x_2.
+\label{eq:variational-system}
+\end{equation}
+
+\paragraph{Quadratic differential storage.}
+Apply the same quadratic form used for the nonlinear system to the
+perturbation state,
+\[
+V_\delta(\delta x)
+=\frac12\delta x^\top\delta x
+=\frac12\bigl((\delta x_1)^2+(\delta x_2)^2\bigr).
+\]
+Differentiation along \eqref{eq:variational-system} gives
+\begin{align}
+\dot V_\delta
+&=\delta x_1\,\delta\dot x_1+\delta x_2\,\delta\dot x_2
+\notag\\
+&=\delta x_1\delta x_2
+ +\delta x_2\bigl[
+   (-1-2\mu\bar x_1\bar x_2)\delta x_1
+   +\mu(1-\bar x_1^2)\delta x_2+\delta u
+ \bigr]
+\notag\\
+&=\delta u\,\delta y+\mu(1-\bar x_1^2)(\delta y)^2
+  -2\mu\bar x_1\bar x_2\,\delta x_1\delta y.
+\label{eq:jacobian-storage-rate}
+\end{align}
+Using the same supply-rate convention,
+\[
+w_{\epsilon,\rho}(\delta u,\delta y)
+=\delta u\,\delta y
+ -\frac{\epsilon}{2}(\delta u)^2
+ -\frac{\rho}{2}(\delta y)^2,
+\]
+the inequality \(\dot V_\delta\le w_{\epsilon,\rho}\) is equivalent to
+\begin{equation}
+0\le
+-\epsilon(\delta u)^2
+-\bigl[\rho+2\mu(1-\bar x_1^2)\bigr](\delta y)^2
++4\mu\bar x_1\bar x_2\,\delta x_1\delta y .
+\label{eq:jacobian-index-test}
+\end{equation}
+
+\paragraph{Pointwise index bounds.}
+At a given nominal state \(\bar x\), the inequality must hold for
+every perturbation state and input. Setting \(\delta y=0\) and
+choosing \(\delta u\ne0\) gives \(\epsilon\le0\). Next set
+\(\delta u=0\) and fix \(\delta y\ne0\). If
+\(\mu\bar x_1\bar x_2\ne0\), the right-hand side of
+\eqref{eq:jacobian-index-test} is affine in \(\delta x_1\) with
+nonzero slope. It can therefore be made arbitrarily negative,
+so no finite index pair satisfies the inequality for this storage.
+
+If \(\mu\bar x_1\bar x_2=0\), the mixed term vanishes. Taking
+\(\delta u=0\) and \(\delta y\ne0\) gives the output bound.
+Together, the exact pointwise conditions are
+\begin{equation}
+\boxed{
+\epsilon\le0,\qquad
+\rho\le-2\mu(1-\bar x_1^2)
+}
+\qquad \text{when }\mu\bar x_1\bar x_2=0.
+\label{eq:jacobian-indices}
+\end{equation}
+Under these conditions, both remaining terms on the right-hand side
+of \eqref{eq:jacobian-index-test} are nonnegative, proving sufficiency.
+
+\panel{Amber}{Uniform bounds along a nominal trajectory}{
+For a constant pair to hold along a nominal trajectory, the mixed
+coefficient \(\mu\bar x_1(t)\bar x_2(t)\) must vanish at every time.
+On such a trajectory, the uniform output bound is
+\(\rho\le\inf_t[-2\mu(1-\bar x_1(t)^2)]\), with \(\epsilon\le0\).
+Over the entire nominal state space, \(V_\delta\) gives a uniform
+pair only for \(\mu=0\), with \(\epsilon\le0\) and \(\rho\le0\).
+}
+
+\subsection{Linearized System at the Origin}
+At the equilibrium \((x,u,y)=(0,0,0)\), the first-order perturbation
+model has constant coefficients \cite{khalil}.
+\begin{equation}
+\delta\dot x=
+\underbrace{\begin{bmatrix}0&1\\-1&\mu\end{bmatrix}}_{A_0=J(0)}
+\delta x+B\delta u,
+\qquad
+\delta y=C\delta x.
+\label{eq:origin-linearization}
+\end{equation}
+The term \(-\mu x_1^2x_2\) is cubic in the state and vanishes
+from the first-order Taylor expansion at the origin.
+
+\paragraph{Storage derivative and index bounds.}
+Using the same differential storage gives
+\begin{align}
+\dot V_\delta
+&=\delta x_1\delta x_2+
+  \delta x_2(-\delta x_1+\mu\delta x_2+\delta u)
+\notag\\
+&=\delta u\,\delta y+\mu(\delta y)^2.
+\label{eq:linear-storage-rate}
+\end{align}
+Substituting into \(\dot V_\delta\le
+w_{\epsilon,\rho}(\delta u,\delta y)\) and cancelling
+\(\delta u\,\delta y\) yields
+\begin{equation}
+0\le -\epsilon(\delta u)^2-(\rho+2\mu)(\delta y)^2.
+\label{eq:linear-index-test}
+\end{equation}
+Setting \(\delta y=0\) with \(\delta u\ne0\) gives
+\(\epsilon\le0\). Setting \(\delta u=0\) with
+\(\delta y\ne0\) gives \(\rho\le-2\mu\). These conditions also
+suffice because both terms in \eqref{eq:linear-index-test}
+are then nonnegative.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{@{}c c X@{}}
+\toprule
+\rowcolor{Mist}
+\textbf{Parameter} & \textbf{Largest pair \((\epsilon,\rho)\)}
+& \textbf{Origin linearization}\\
+\midrule
+\(\mu>0\) & \((0,-2\mu)\) & Output passivity shortage.\\
+\rowcolor{Mint}
+\(\mu=0\) & \((0,0)\) & Lossless, with
+\(\dot V_\delta=\delta u\,\delta y\).\\
+\(\mu<0\) & \((0,-2\mu)\) & Output strictly passive.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The origin bounds hold over all perturbation states and inputs
+of the linear model. When \(\mu<0\), its positive output coefficient
+equals the nonlinear bound at \(x_1=0\). In the nonlinear system,
+the bound \(-2\mu(1-x_1^2)\) decreases as \(\lvert x_1\rvert\)
+increases and becomes unbounded below.
+\subsection{State-Dependent Coefficient Form}
+An exact factorization of \eqref{eq:model} is
+\begin{equation}
+\dot x=M(x)x+Bu,\qquad
+M(x)=\begin{bmatrix}0&1\\-1&\mu(1-x_1^2)\end{bmatrix},
+\qquad y=Cx .
+\end{equation}
+Multiplying \(M(x)\) by \(x\) recovers the nonlinear drift. The product
+rule gives the \(j\)-th column of the Jacobian as
+\[
+J_{:j}(x)=M_{:j}(x)+\frac{\partial M(x)}{\partial x_j}x,\qquad j=1,2.
+\]
+The derivative term contributes \(-2\mu x_1x_2\) to the lower-left
+entry in \eqref{eq:jac}. At the origin, \(M(0)=J(0)=A_0\).
+\paragraph{Passivity bounds.}
+For the quadratic storage \(V(x)=\tfrac12 x^\top x\),
+\begin{align*}
+\dot V
+&=\tfrac12 x^\top\!\bigl(M(x)+M(x)^\top\bigr)x+x^\top Bu\\
+&=uy+\mu(1-x_1^2)y^2.
+\end{align*}
+This is the storage derivative in \eqref{eq:energy}. Hence the
+state-dependent coefficient form yields the same global and
+state-strip passivity bounds for \(V\), with the pointwise
+conditions \(\epsilon\le0\) and
+\(\rho\le-2\mu(1-x_1^2)\) at every admissible \(x_1\).
+\begin{thebibliography}{9}
+\bibitem{willems}
+J. C. Willems, Dissipative dynamical systems. Part I. General theory.
+\textit{Archive for Rational Mechanics and Analysis}, vol. 45,
+pp.~321--351, 1972. \href{https://doi.org/10.1007/BF00276493}{DOI 10.1007/BF00276493}.
+\bibitem{khalil}
+H. K. Khalil, \textit{Nonlinear Systems}, 3rd ed.
+Prentice Hall, 2002, chs.~4 and 6.
+\href{https://www.pearson.com/en-us/subject-catalog/p/Khalil-Nonlinear-Systems-3rd-Edition/P200000003306?view=educator}{Publisher record}.
+\end{thebibliography}
+\end{document}
