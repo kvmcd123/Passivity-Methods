@@ -2,6 +2,7 @@ const methodMath = {
   'KYP / LMI': {
     equations: [
       String.raw`V=\tfrac12x^{\mathsf T}Px,\quad w=u^{\mathsf T}y-\tfrac{\epsilon}{2}\|u\|^2-\tfrac{\rho}{2}\|y\|^2,\quad P\succ0`,
+      String.raw`\dot V=x^{\mathsf T}P(Ax+Bu)=\tfrac12x^{\mathsf T}(A^{\mathsf T}P+PA)x+x^{\mathsf T}PBu`,
       String.raw`Q=\begin{bmatrix}-A^{\mathsf T}P-PA-\rho C^{\mathsf T}C&C^{\mathsf T}-PB-\rho C^{\mathsf T}D\\C-B^{\mathsf T}P-\rho D^{\mathsf T}C&D+D^{\mathsf T}-\epsilon I-\rho D^{\mathsf T}D\end{bmatrix}\succeq0`,
       String.raw`2(w-\dot V)=\begin{bmatrix}x\\u\end{bmatrix}^{\mathsf T}Q\begin{bmatrix}x\\u\end{bmatrix}`
     ],

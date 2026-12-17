@@ -21,7 +21,7 @@ p{margin:0 0 12px}header p,.note{color:var(--muted)}h2{font-size:19px;margin:0}h
 button{font:inherit;cursor:pointer}.method{width:100%;padding:8px 7px;margin:0 0 5px;text-align:left;border:1px solid #dce5e8;background:white;color:var(--ink);border-radius:6px;font-weight:650;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:5px}
 .method:hover{border-color:var(--accent);background:var(--tint)}button:focus-visible{outline:3px solid #b0610a;outline-offset:2px}
 .badge{display:inline-block;white-space:nowrap;font-size:11px;font-weight:700;padding:2px 6px;border-radius:12px;color:#27485a;background:#eaf0f3}
-.C{background:#e4f3ea;color:#22583e}.L{background:#fff1d8;color:#794a12}.E{background:#e8f0fa;color:#2f597e}.V{background:#f0eaf8;color:#624680}
+.C{background:#e4f3ea;color:#22583e}.L{background:#fff1d8;color:#794a12}.E{background:#e8f0fa;color:#2f597e}.V{background:#f0eaf8;color:#624680}.D{background:#fcebdc;color:#794a12}
 .legend{display:flex;flex-wrap:wrap;gap:7px;margin:18px 0}.note{font-size:14px}
 dialog{border:1px solid var(--line);border-radius:16px;color:var(--ink);width:min(660px,calc(100% - 28px));max-height:88vh;padding:24px;box-shadow:0 16px 55px #17364a40}
 dialog::backdrop{background:#142d42a3}.dialog-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}.close{background:white;border:1px solid var(--line);border-radius:7px;color:var(--ink);padding:5px 10px}dialog h2{font:700 29px/1.13 Georgia,serif;margin-bottom:14px}dialog h3{margin:17px 0 6px}ol{padding-left:24px;margin:0}li+li{margin-top:4px}.result{background:#eff5f4;padding:12px 14px;border-radius:8px;margin-top:16px}.result p{margin:0}
@@ -59,14 +59,34 @@ figcaption{font-size:13px;color:var(--muted);margin-top:7px}
 <header><h1>Passivity Index Routes</h1><p>Select a method to see when to use it, how to apply it, and what it establishes.</p></header>
 <div class="root">Model and Dynamics</div>
 <div class="tree" id="tree"></div>
-<div class="legend" id="legend" aria-label="Result types"></div>
+<h2>How to read the method labels</h2>
+<p class="note">Each letter identifies what a method can establish, not a guarantee that every example has been certified.</p>
+<div class="legend" id="legend" aria-label="Method result labels"></div>
 <p class="note">Index convention. <span id="supply-formula"></span> Fix one index at zero to find the other, or sweep one index to trace the joint boundary.</p>
 <p class="note">Examples use equations (61) and (62) of the <a href="https://doi.org/10.5772/intechopen.1007815">book chapter</a> and the forced Van der Pol system in <a href="analysis.tex">analysis.tex</a>. A numerical test, candidate, or stability result is not automatically a passivity certificate.</p>
 <section class="plot-section" id="example-plots" aria-labelledby="plot-heading">
   <h2 id="plot-heading">Examples at a glance</h2>
   <p>Compare a numerical frequency search with the linear index boundary, inspect the Van der Pol storage certificate, and follow a small learning example. See the captions for each plot’s scope.</p>
   <div class="plots" id="plot-gallery"></div>
-  <p class="note">Reproduce the figures with <a href="plot_examples.py">Python</a> or <a href="plot_examples.m">MATLAB</a>. These examples do not solve every route in the guide.</p>
+  <p class="note">Reproduce all figures with <a href="plot_examples.py">Python</a>. The earlier three figures can also be generated with <a href="plot_examples.m">MATLAB</a>. These examples do not solve every route in the guide.</p>
+</section>
+<section class="plot-section" aria-labelledby="hjb-heading">
+  <h2 id="hjb-heading">HJB and Lyapunov examples</h2>
+  <p>These independently checked examples use different problems. An optimal-control value function does not by itself establish passivity; a finite-horizon dissipation function need not be nonnegative.</p>
+  <h3>Nonlinear HJB and Lyapunov function</h3>
+  <p>For scalar state x, control u and time t, consider ẋ=x−x³+u. Let J be the infinite-horizon cost and V its value. The optimal feedback, value function and Lyapunov decrease are:</p>
+  <div id="hjb-nonlinear-math"></div>
+  <p>The Hamiltonian equals (u+2x)², so its minimum is zero. The value is positive definite and decreases along every nonzero closed-loop state. This is an exact example, not a general nonlinear HJB solver.</p>
+  <h3>Discounted optimal control and Lyapunov decrease</h3>
+  <p>For state x, control u and time t, use ẋ=Ax+Bu with A=[[0,1],[2,−1]], B=[0,1]ᵀ, Q=I and R=1. The discount rate γ is nonnegative, P is the value matrix, K is feedback gain, and M measures Lyapunov decrease. J is the discounted cost and V its optimal value.</p>
+  <div id="hjb-control-math"></div>
+  <p>With x(0)=(1,1), γ=1 gives spectral abscissa −0.129 and M positive definite, while γ=3 gives spectral abscissa 0.804 and an unstable closed loop. Discounted optimality alone does not guarantee stability of the original plant.</p>
+  <h3>Finite-horizon passivity-shortage Riccati equation</h3>
+  <p>For variations δx, δu and δy, use δẋ=A(t)δx+Bδu and δy=Cδx with A(t)=[[0,1],[−1−0.5 sin(t),0.3 cos(t)]], B=[0,1]ᵀ, C=[1,0.5], δx(0)=0 and terminal time T=3. Jₛ is the integrated shortage supply. The shortage coefficients εₛ=0.1 and ρₛ=0.8 use the positive-shortage convention below: the corresponding guide indices are ε=−2εₛ and ρ=−2ρₛ. Π is a symmetric time-varying Riccati matrix; Qₛ, Sₛ and Rₛ are the supply's quadratic-form coefficients.</p>
+  <div id="hjb-passivity-math"></div>
+  <p>Backward integration is checked against an independently integrated Hamiltonian system. This verifies this finite-horizon example, not global nonlinear passivity; −δxᵀΠδx is a nonnegative storage only if Π is negative semidefinite.</p>
+  <div class="plots" id="hjb-figures"></div>
+  <p><a href="hjb_examples.py">Run the Python HJB and Riccati checks</a></p>
 </section>
 <section class="plot-section" aria-labelledby="comparison-heading">
   <h2 id="comparison-heading">Method comparison</h2>
@@ -84,8 +104,9 @@ figcaption{font-size:13px;color:var(--muted);margin-top:7px}
   <h2 id="method-title"></h2>
   <h3>When to use it</h3><p id="when"></p>
   <h3>How to use it</h3><ol id="steps"></ol>
+  <h3>Variables and conventions</h3><p id="model-definitions"></p><p id="method-definitions"></p><p>ε and ρ are the input and output passivity indices; a dot is a time derivative, superscript T denotes transpose, ∇ is the state gradient, and ∥·∥ is the Euclidean norm. The supply rate w is defined by:</p><div id="supply-math"></div>
   <h3>Equations and implementation</h3><div id="equation-math"></div><details class="implementation"><summary>Detailed implementation notes</summary><div id="equations" class="equations"></div></details>
-  <h3>Assumptions and constraints</h3><p id="assumptions"></p>
+  <h3>Assumptions and constraints</h3><ul id="assumptions"></ul>
   <div class="example"><h3>Worked example and result</h3><div id="example-math"></div><div id="example" class="equations"></div><div id="method-plot"></div></div>
   <h3>Example code</h3><p id="code-note" class="note"></p><p id="code-links" class="code-links"></p>
   <div class="result"><h3>What it establishes</h3><p id="result"></p></div>
@@ -93,6 +114,7 @@ figcaption{font-size:13px;color:var(--muted);margin-top:7px}
 <script src="vendor/katex.min.js"></script>
 <script src="method_details.js"></script>
 <script src="method_math.js"></script>
+<script src="method_glossary.js"></script>
 <script src="math_display.js"></script>
 <script src="plot_gallery.js"></script>
 <script src="method_comparison.js"></script>
@@ -176,11 +198,23 @@ function openMethod(method, button) {
  document.querySelector('#steps').replaceChildren(...steps.map(mathLine));
  document.querySelector('#result').textContent = result;
  const detail = methodDetails[title];
- document.querySelector('#equations').textContent = detail.equations;
- document.querySelector('#assumptions').textContent = detail.assumptions;
+ const notes = document.querySelector('#equations');
+ notes.replaceChildren();
+ if (!methodInstructions[title]) throw new Error('Missing implementation notes for ' + title);
+ const intro = document.createElement('p');
+ intro.textContent = methodInstructions[title];
+ notes.append(intro);
+ const implementationMath = document.createElement('div');
+ renderMathBlocks(implementationMath, methodMath[title].equations);
+ notes.append(implementationMath);
+ document.querySelector('#assumptions').replaceChildren(...detail.assumptions.split(/(?<=\.)\s+(?=[A-Z])/).map(text => make('li', '', text)));
  document.querySelector('#example').textContent = detail.example;
  const math = methodMath[title];
  if (!math) throw new Error('Missing mathematical details for ' + title);
+ if (!methodDefinitions[title]) throw new Error('Missing variable definitions for ' + title);
+ document.querySelector('#model-definitions').textContent = commonDefinitions[detail.model];
+ document.querySelector('#method-definitions').textContent = methodDefinitions[title];
+ renderMathBlocks(document.querySelector('#supply-math'), [String.raw`w(u,y)=u^{\mathsf T}y-\tfrac{\epsilon}{2}\|u\|^2-\tfrac{\rho}{2}\|y\|^2`]);
  renderMathBlocks(document.querySelector('#equation-math'), math.equations);
  renderMathBlocks(document.querySelector('#example-math'), math.example);
  showMethodPlot(title, detail.model);
@@ -227,6 +261,18 @@ for (const [branch, groups] of data) {
 }
 const legend = document.querySelector('#legend');
 for (const [key,value] of Object.entries(labels)) legend.append(make('span','badge ' + key,key + ' · ' + value));
+renderMathBlocks(document.querySelector('#hjb-control-math'), [
+ String.raw`J=\int_0^\infty e^{-\gamma t}(x^{\mathsf T}Qx+u^{\mathsf T}Ru)\,dt,\quad V=x^{\mathsf T}Px,\quad u=-Kx,\quad K=R^{-1}B^{\mathsf T}P`,
+ String.raw`A^{\mathsf T}P+PA-\gamma P+Q-PBR^{-1}B^{\mathsf T}P=0,\quad M=Q+K^{\mathsf T}RK-\gamma P,\quad\dot V=-x^{\mathsf T}Mx`
+]);
+renderMathBlocks(document.querySelector('#hjb-nonlinear-math'), [
+ String.raw`J=\int_0^\infty(4x^4+u^2)\,dt,\quad V(x)=2x^2,\quad V_x=4x,\quad u^*=-2x`,
+ String.raw`\min_u[4x^4+u^2+V_x(x-x^3+u)]=0,\quad\dot V=-4x^2-4x^4`
+]);
+renderMathBlocks(document.querySelector('#hjb-passivity-math'), [
+ String.raw`J_s=\int_0^T(\delta u^{\mathsf T}\delta y+\epsilon_s\|\delta u\|^2+\rho_s\|\delta y\|^2)\,dt,\quad Q_s=\rho_s C^{\mathsf T}C,\quad S_s=\tfrac12C^{\mathsf T},\quad R_s=\epsilon_s I`,
+ String.raw`\dot\Pi=-(A^{\mathsf T}\Pi+\Pi A+Q_s)+(\Pi B+S_s)R_s^{-1}(\Pi B+S_s)^{\mathsf T},\quad\Pi(T)=0`
+]);
 const methodButtons = new Map(Array.from(tree.querySelectorAll('button.method'), button => [button.firstChild.textContent, button]));
 for (const [name, setup, time, accuracy] of comparisonRows) {
  const button = methodButtons.get(name);

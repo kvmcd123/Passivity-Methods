@@ -1,4 +1,4 @@
-"""Reproduce the linear frequency and Van der Pol storage figures.
+"""Reproduce the passivity, sampled-boundary, and HJB figures.
 
 Run: python plot_examples.py
 Requires numpy, scipy and matplotlib. Outputs are relative to this file.
@@ -20,7 +20,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from scipy.integrate import cumulative_trapezoid, solve_ivp
+from scipy.linalg import expm
 from scipy.optimize import minimize_scalar
+from scipy.signal import cont2discrete, fftconvolve
+from scipy.sparse.linalg import LinearOperator, eigsh
+
+from hjb_examples import discounted_lqr, nonlinear_hjb, trajectory_riccati
 
 
 OUT = Path(__file__).resolve().parent / "plots"
@@ -210,12 +215,191 @@ def plot_pinn():
     plt.close(fig)
 
 
+def sampled_front(d, rhos, samples=2500, dt=0.01):
+    """Optimize the sampled input quotient over first-order-hold inputs."""
+    a = np.array([[0.0, 1.0], [-2.0, -3.0]])
+    b = np.array([[0.0], [1.0]])
+    c = np.array([[1.0, 0.0]])
+    ad, bd, cd, dd, _ = cont2discrete((a, b, c, [[d]]), dt, method="foh")
+    impulse = np.empty(samples)
+    impulse[0] = dd[0, 0]
+    state = bd[:, 0].copy()
+    for k in range(1, samples):
+        impulse[k] = (cd @ state)[0]
+        state = ad @ state
+
+    def forward(u):
+        return fftconvolve(impulse, u, mode="full")[:samples]
+
+    def adjoint(y):
+        return fftconvolve(impulse, y[::-1], mode="full")[:samples][::-1]
+
+    rng = np.random.default_rng(42)
+    u = rng.normal(size=samples - 1)
+    values = []
+    for rho in rhos:
+        def action(v):
+            # u(0)=0 makes the FOH discretization's initial state physical.
+            full = np.concatenate(([0.0], v))
+            y = forward(full)
+            return (forward(full) + adjoint(full) - rho * adjoint(y))[1:]
+
+        op = LinearOperator((samples - 1, samples - 1), matvec=action, dtype=float)
+        eig, vec = eigsh(op, k=1, which="SA", v0=u, tol=1e-8, maxiter=10000)
+        u = vec[:, 0]
+        residual = np.linalg.norm(action(u) - eig[0] * u)
+        if residual > 1e-6:
+            raise ArithmeticError("Sampled input eigenproblem did not converge")
+        values.append(eig[0])
+    return np.array(values)
+
+
+def plot_sampled_front():
+    rhos = np.linspace(-6, 4, 21)
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5), constrained_layout=True)
+    for ax, d in zip(axes, (0.5, 0.0)):
+        sampled = sampled_front(d, rhos)
+        exact = np.array([exact_front(rho, d) for rho in rhos])
+        ax.plot(rhos, exact, color="#0072B2", lw=2, label="Continuous-frequency boundary")
+        ax.plot(rhos, sampled, "o--", color="#D55E00", ms=4,
+                label="Sampled-input optimization")
+        ax.axhline(0, color="0.5", lw=0.7)
+        ax.set(xlabel=r"Output index $\rho$", ylabel=r"Input index $\epsilon$",
+               title=f"System ({61 if d else 62}), D={d:g}")
+        ax.grid(alpha=0.25)
+        ax.legend(fontsize=9)
+    fig.suptitle("Continuous boundary versus finite sampled-input estimate\n"
+                 "2,500 samples at 0.01 s, first-order hold; zero initial state")
+    fig.savefig(OUT / "sampled_pareto.png", dpi=160)
+    plt.close(fig)
+
+
+def plot_time_results():
+    t = np.linspace(0, 10, 2001)
+    a = np.array([[0.0, 1.0], [-2.0, -3.0]])
+    b = np.array([0.0, 1.0])
+    p = np.array([[3.0, 1.0], [1.0, 1.0]])
+    u = np.sin(t)
+    sol = solve_ivp(lambda time, x: a @ x + b * np.sin(time),
+                    (t[0], t[-1]), np.zeros(2), t_eval=t,
+                    rtol=1e-10, atol=1e-12)
+    if not sol.success:
+        raise RuntimeError(sol.message)
+    y = sol.y[0] + 0.5 * u
+    storage = np.einsum("it,ij,jt->t", sol.y, p, sol.y) / 2
+    supply = cumulative_trapezoid(u * y - y * y, t, initial=0)
+    if np.min(supply - storage) < -2e-5:
+        raise ArithmeticError("Time-domain KYP inequality failed")
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.5), constrained_layout=True)
+    axes[0].plot(t, u, label=r"input $u(t)$")
+    axes[0].plot(t, y, label=r"output $y(t)$")
+    axes[0].set(xlabel="Time (s)", title="Input and output: system (61)")
+    axes[1].plot(t, storage, label=r"$V(x(t))-V(x(0))$")
+    axes[1].plot(t, supply, label=r"$\int_0^t (uy-y^2)\,d\tau$")
+    axes[1].set(xlabel="Time (s)", title=r"Storage and supply: $\epsilon=0,\ \rho=2$")
+    for ax in axes:
+        ax.grid(alpha=0.25)
+        ax.legend()
+    fig.savefig(OUT / "linear_time.png", dpi=160)
+    plt.close(fig)
+
+
+def plot_nonlinear_time():
+    t = np.linspace(0, 12, 4001)
+    def rhs(time, state):
+        x1, x2 = state
+        return [x2, -x1 + (1 - x1 * x1) * x2 + 0.2 * np.sin(time)]
+
+    sol = solve_ivp(rhs, (t[0], t[-1]), [0, 1], t_eval=t,
+                    rtol=1e-10, atol=1e-12)
+    if not sol.success:
+        raise RuntimeError(sol.message)
+    x1, y = sol.y
+    u = 0.2 * np.sin(t)
+    delta_v = (x1 * x1 + y * y - 1) / 2
+    supply = cumulative_trapezoid(u * y + y * y, t, initial=0)
+    residual = cumulative_trapezoid(x1 * x1 * y * y, t, initial=0)
+    if np.max(np.abs(supply - delta_v - residual)) > 1e-4:
+        raise ArithmeticError("Forced Van der Pol energy balance failed")
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.5), constrained_layout=True)
+    axes[0].plot(t, u, label=r"input $u(t)$")
+    axes[0].plot(t, y, label=r"output $y(t)=x_2(t)$")
+    axes[0].set(xlabel="Time (s)", title="Forced Van der Pol signals")
+    axes[1].plot(t, delta_v, label=r"$V(x(t))-V(x(0))$")
+    axes[1].plot(t, supply, label=r"$\int_0^t (uy+y^2)\,d\tau$")
+    axes[1].set(xlabel="Time (s)", title=r"Storage and supply: $\epsilon=0,\ \rho=-2$")
+    for ax in axes:
+        ax.grid(alpha=0.25)
+        ax.legend()
+    fig.savefig(OUT / "nonlinear_time.png", dpi=160)
+    plt.close(fig)
+
+
+def plot_hjb_results():
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.5), constrained_layout=True)
+    t = np.linspace(0, 12, 1201)
+    for gamma in (1.0, 3.0):
+        _, _, p, _, acl, m = discounted_lqr(gamma)
+        state = np.array([expm(acl * time) @ np.ones(2) for time in t])
+        value = np.einsum("ti,ij,tj->t", state, p, state)
+        axes[0].semilogy(t, value, label=rf"$\gamma={gamma:g}$")
+        derivative = -np.einsum("ti,ij,tj->t", state, m, state)
+        if gamma == 1 and np.max(derivative) > 1e-9:
+            raise ArithmeticError("Lyapunov derivative should be nonpositive")
+    axes[0].set(xlabel="Time (s)", ylabel=r"$V_\gamma(x(t))$",
+                title="Discounted HJB: stable versus unstable feedback")
+    axes[0].legend()
+    times, matrices, _, _ = trajectory_riccati(0.8)
+    axes[1].plot(times, matrices[:, 0, 0], label=r"$\Pi_{11}$")
+    axes[1].plot(times, matrices[:, 0, 1], label=r"$\Pi_{12}$")
+    axes[1].plot(times, matrices[:, 1, 1], label=r"$\Pi_{22}$")
+    axes[1].set(xlabel="Time (s)", ylabel=r"Riccati matrix $\Pi(t)$",
+                title=r"Finite-horizon shortage: $\epsilon_s=0.1,\ \rho_s=0.8$")
+    axes[1].legend()
+    for ax in axes:
+        ax.grid(alpha=0.25)
+    fig.savefig(OUT / "hjb_time.png", dpi=160)
+    plt.close(fig)
+
+
+def plot_nonlinear_hjb():
+    t = np.linspace(0, 8, 8001)
+    sol = solve_ivp(lambda time, state: [nonlinear_hjb(state[0], -2 * state[0])[0]],
+                    (t[0], t[-1]), [1.5], t_eval=t, rtol=1e-10, atol=1e-12)
+    if not sol.success:
+        raise RuntimeError(sol.message)
+    x = sol.y[0]
+    u = -2 * x
+    _, value, cost, hamiltonian = nonlinear_hjb(x, u)
+    integral = cumulative_trapezoid(cost, t, initial=0)
+    if np.max(np.abs(hamiltonian)) > 1e-10 or np.max(np.abs(value + integral - value[0])) > 1e-4:
+        raise ArithmeticError("Nonlinear HJB time-domain identity failed")
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.5), constrained_layout=True)
+    axes[0].plot(t, x, label=r"state $x(t)$")
+    axes[0].plot(t, u, label=r"optimal control $u(t)$")
+    axes[0].set(xlabel="Time (s)", title="Nonlinear HJB feedback")
+    axes[1].plot(t, value, label=r"$V(x(t))$")
+    axes[1].plot(t, integral, label="Accumulated cost")
+    axes[1].axhline(value[0], color="0.5", ls="--", label=r"$V(x(0))$")
+    axes[1].set(xlabel="Time (s)", title="Value decreases as cost accumulates")
+    for ax in axes:
+        ax.grid(alpha=0.25)
+        ax.legend()
+    fig.savefig(OUT / "nonlinear_hjb_time.png", dpi=160)
+    plt.close(fig)
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     check_formula()
     plot_linear()
     plot_vanderpol()
     plot_pinn()
+    plot_sampled_front()
+    plot_time_results()
+    plot_nonlinear_time()
+    plot_hjb_results()
+    plot_nonlinear_hjb()
     print(f"Saved plots in {OUT}")
 
 

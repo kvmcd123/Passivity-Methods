@@ -32,7 +32,9 @@ conda activate ccrl
 python linear_examples.py
 python nonlinear_examples.py
 python advanced_examples.py
+python hjb_examples.py
 python plot_examples.py
+python -m unittest -v test_research_examples
 ```
 
 In MATLAB, set the current folder to this directory and run:
@@ -44,18 +46,35 @@ advanced_examples
 plot_examples
 ```
 
-The three `*_examples.py` demonstration scripts use only the standard library.
-The plotting script additionally uses NumPy, SciPy and Matplotlib from `ccrl`.
+The original linear, nonlinear and advanced Python demonstration scripts use
+only the standard library. The HJB example and tests use NumPy and SciPy;
+the plotting script also uses Matplotlib from `ccrl`.
 The MATLAB scripts do not require additional toolboxes. The linear Python
 model and Van der Pol Python model provide reusable model wrappers; the
 MATLAB linear example uses a model structure with function handles.
 
-The plotting scripts write figures to `plots` beside the scripts. The
+The plotting scripts write figures to `plots` beside the scripts. Python
+generates all plots; MATLAB generates the original three plots only. The
 convergence figure shows the stated numerical search, not proof of convergence
 for every method in the guide. The linear boundary uses stationary points and
 endpoint limits; its frequency-grid convergence plot is approximate. The
 nonlinear plot concerns the stated quadratic storage.
 The comparison table gives qualitative, not benchmarked, effort estimates.
+
+The sampled Pareto figure uses 2,500 samples at 0.01 seconds with first-order
+hold, as in the chapter's linear examples. It solves the finite sampled
+Rayleigh-quotient problem by an eigenvalue method, rather than reproducing the
+chapter's gradient-descent iterations. The continuous frequency boundary is
+plotted separately; the finite-horizon sampled result is not a certificate.
+
+The HJB examples are based on the supplied local HJB/Lyapunov reference:
+an exact nonlinear scalar HJB identity, a discounted LQR calculation, and a
+finite-horizon trajectory-shortage Riccati equation cross-checked against its
+Hamiltonian system. The latter uses positive shortage coefficients, which
+map to the guide's indices as `epsilon = -2*epsilon_s` and `rho = -2*rho_s`.
+The HJB optimal-control examples are not passivity certificates, and the
+finite-horizon dissipation function need not be nonnegative. They are
+illustrative examples, not general nonlinear HJB or Riccati solvers.
 
 Offline TeX rendering uses KaTeX; its license is in `vendor/KATEX-LICENSE.txt`.
 
