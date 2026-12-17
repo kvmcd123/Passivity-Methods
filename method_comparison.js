@@ -10,6 +10,7 @@ const comparisonRows = [
  ['Equilibrium linearization', 'Low', 'Low to moderate', 'Describes the first-order model at one equilibrium; does not by itself certify a nonlinear neighborhood.'],
  ['Classical Zubov PDE', 'High', 'High', 'A verified sublevel can give a stability region for fixed dynamics; it is not itself a passivity index.'],
  ['Passivity storage PDE with PINN', 'High', 'High', 'Training produces a candidate; finite sample loss cannot certify the full domain.'],
+ ['Incremental gradient descent', 'Moderate to high', 'Grows with iterations', 'Finite-amplitude paired trials give necessary bounds; a local search does not certify the full domain.'],
  ['Two-trajectory storage', 'High', 'Moderate to high', 'A domain-wide inequality certifies incremental behavior for the specified trajectory pairs.'],
  ['Jacobian and differential metric', 'High', 'Moderate to high', 'A uniform differential certificate requires verified bounds; lifting to finite differences needs extra conditions.'],
  ['Incremental Zubov PDE', 'High', 'High', 'A verified paired-domain result concerns convergence of trajectories, not an incremental passivity index by itself.'],

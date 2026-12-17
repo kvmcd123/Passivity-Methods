@@ -24,6 +24,11 @@ const plotCatalog = {
     alt: 'Forced Van der Pol input, output, storage change and accumulated supply.',
     caption: 'Time-domain simulation with μ=1, x(0)=(0,1), u=0.2 sin(t), ε=0, ρ=−2 and V=(x₁²+x₂²)/2. This trajectory illustrates the separately verified storage inequality.'
   },
+  incrementalGradient: {
+    src: 'plots/incremental_gradient.png',
+    alt: 'Incremental gradient descent trial bound and final paired inputs and outputs.',
+    caption: 'Finite-amplitude matched-start pairs for ẋ=x−x³+u, y=x, over 0–4 s. The search uses four cosine coefficients with fixed norm 0.8 and stops after 80 steps. The trial bound is necessary if an incremental storage exists; it is not a global index or certificate.'
+  },
   pinn: {
     src: 'plots/pinn_convergence.png',
     alt: 'One-parameter PINN-style candidate: parameter and sampled residual loss over gradient iterations.',
@@ -70,9 +75,10 @@ const nonlinearPlotMethods = new Set([
 function showMethodPlot(title, model) {
   const target = document.querySelector('#method-plot');
   target.replaceChildren();
-  if (model === 'linear' || nonlinearPlotMethods.has(title) ||
+  if (model === 'linear' || nonlinearPlotMethods.has(title) || title === 'Incremental gradient descent' ||
       title === 'Passivity storage PDE with PINN') {
     const keys = model === 'linear' ? [['Frequency-domain results', 'sampled'], ['Time-domain results', 'linearTime']] :
+      title === 'Incremental gradient descent' ? [['Gradient search and paired trajectories', 'incrementalGradient']] :
       title === 'Passivity storage PDE with PINN' ? [['Training illustration', 'pinn']] :
       [['Storage certificate', 'nonlinear'], ['Time-domain results', 'nonlinearTime']];
     for (const [label, key] of keys) {
@@ -82,7 +88,9 @@ function showMethodPlot(title, model) {
     }
     const note = document.createElement('p');
     note.className = 'note';
-    note.textContent = 'These figures illustrate the shared model, not a separate run of every method.';
+    note.textContent = title === 'Incremental gradient descent' ?
+      'These results are for the paired nonlinear example above.' :
+      'These figures illustrate the shared model, not a separate run of every method.';
     const code = document.createElement('p');
     code.className = 'code-links';
     for (const [label, href] of [['Python plot code', 'plot_examples.py']]) {

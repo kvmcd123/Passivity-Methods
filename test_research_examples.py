@@ -7,10 +7,43 @@ from scipy.integrate import solve_ivp, trapezoid
 from scipy.signal import lsim
 
 from hjb_examples import discounted_lqr, nonlinear_hjb, trajectory_riccati
+from incremental_gradient_examples import (
+    forward_reverse_variation, gradient_descent, objective_and_gradient, pair_solution,
+)
 from plot_examples import exact_front, sampled_front
 
 
 class ResearchExampleTests(unittest.TestCase):
+    def test_incremental_adjoint_gradient_and_reverse_flow(self):
+        coefficients = np.array([0.5, -0.35, 0.2, 0.1])
+        direction = np.array([0.4, 0.1, -0.3, 0.25])
+        step = 1e-5
+        _, gradient = objective_and_gradient(coefficients)
+        finite_gradient = np.array([
+            (pair_solution(coefficients + step * axis)[1] -
+             pair_solution(coefficients - step * axis)[1]) / (2 * step)
+            for axis in np.eye(coefficients.size)
+        ])
+        np.testing.assert_allclose(gradient, finite_gradient, atol=1e-7, rtol=1e-6)
+        plus, plus_ratio = pair_solution(coefficients + step * direction)
+        minus, minus_ratio = pair_solution(coefficients - step * direction)
+        self.assertAlmostEqual(gradient @ direction,
+                               (plus_ratio - minus_ratio) / (2 * step), places=7)
+        variation, reversed_initial = forward_reverse_variation(coefficients, direction)
+        self.assertAlmostEqual(variation.y[0, -1],
+                               (plus.y[1, -1] - minus.y[1, -1]) / (2 * step), places=7)
+        self.assertAlmostEqual(reversed_initial, 0.0, places=7)
+        with self.assertRaises(ValueError):
+            pair_solution(np.zeros(4))
+
+    def test_incremental_descent_improves_valid_trial(self):
+        initial = np.array([0.8, 0.0, 0.0, 0.0])
+        final, history, reason = gradient_descent(initial, iterations=20)
+        self.assertAlmostEqual(np.linalg.norm(final), np.linalg.norm(initial), places=12)
+        self.assertTrue(np.all(np.diff(history) <= 1e-10))
+        self.assertLess(history[-1], history[0] - 0.1)
+        self.assertTrue(reason)
+
     def test_nonlinear_hjb_identity_and_lyapunov_decrease(self):
         x = np.linspace(-3, 3, 61)
         for u in (-2.0, 0.0, 1.0, -2 * x):

@@ -137,6 +137,7 @@ const data = [
    ['Classical Zubov PDE','D','You need an attraction region for an equilibrium of an autonomous or fixed-input model.', ['Specify the equilibrium and its associated dynamics.','Solve or approximate the Zubov PDE and verify a sublevel set as an attraction region.','Use the resulting domain as a candidate region for a separate input–output storage check. Confirm the admissible forced trajectories stay in scope.'], 'An attraction-region result. Passivity indices require the indexed supply inequality as an additional check.'],
    ['Passivity storage PDE with PINN','V','The nonlinear model is available and you want to search numerically for a storage.', ['Choose the supply and derive a storage PDE or inequality for the model class.','Train the physics-informed neural network on the residual and impose storage positivity and normalization.','Fix one index and search over the other. Verify the storage and dissipation inequalities over the full domain, including admissible inputs.'], 'A candidate from training. A certificate requires domain-wide verification.']
   ],[
+   ['Incremental gradient descent','E','A repeatable nonlinear model and Jacobians along the perturbed trajectory are available.', ['Start both trajectories at the same state and parameterize their input difference.','Simulate both trajectories, form the finite-amplitude output difference and integrate the trial quotient.','Propagate sensitivities with the forward Jacobian and compute the gradient with its backward-time adjoint along the perturbed trajectory.','Use projected descent and replay the final pair; distinguish the reverse-flow Jacobian from the adjoint.'], 'A necessary incremental index bound for each tested pair, not a domain-wide certificate.'],
    ['Two-trajectory storage','C','Both trajectories satisfy known nonlinear dynamics.', ['Choose [[pairedpos]] with [[diagonalzero]].','Differentiate W along the two copies of the model.','Verify [[incremental]] throughout the paired domain, with [[du]] and [[dy]].'], 'Incremental indices valid for the trajectory pairs covered by the proof.'],
    ['Jacobian and differential metric','C','The dynamics are differentiable and you can bound their Jacobians over the operating region.', ['Form the variational dynamics along nominal trajectories.','Choose a differential storage and include the derivative of its metric when it depends on the state.','Verify the tangent supply inequality uniformly and check the path and supply conditions for a differential-to-incremental proof.'], 'A differential certificate. It yields incremental indices when the lifting conditions are satisfied.'],
    ['Incremental Zubov PDE','D','You need a region where two trajectories approach each other under the dynamics being studied.', ['Lift the model to two copies and identify the invariant diagonal [[diagonal]].','Solve or approximate the incremental Zubov equation and verify the attraction region of the diagonal under the stated input assumptions.','Use that paired domain to check the separate incremental storage inequality.'], 'An incremental stability domain. Incremental passivity indices require the paired input–output supply check.'],
@@ -212,7 +213,7 @@ function openMethod(method, button) {
  const math = methodMath[title];
  if (!math) throw new Error('Missing mathematical details for ' + title);
  if (!methodDefinitions[title]) throw new Error('Missing variable definitions for ' + title);
- document.querySelector('#model-definitions').textContent = commonDefinitions[detail.model];
+ document.querySelector('#model-definitions').textContent = detail.modelDefinitions || commonDefinitions[detail.model];
  document.querySelector('#method-definitions').textContent = methodDefinitions[title];
  renderMathBlocks(document.querySelector('#supply-math'), [String.raw`w(u,y)=u^{\mathsf T}y-\tfrac{\epsilon}{2}\|u\|^2-\tfrac{\rho}{2}\|y\|^2`]);
  renderMathBlocks(document.querySelector('#equation-math'), math.equations);
@@ -222,7 +223,9 @@ function openMethod(method, button) {
  const links = document.querySelector('#code-links');
  links.replaceChildren();
  const code = detail.code || detail.model;
- for (const [label, href] of [['Python', code + '_examples.py'], ['MATLAB', code + '_examples.m']]) {
+ const codeLinks = [['Python', code + '_examples.py']];
+ if (!detail.pythonOnly) codeLinks.push(['MATLAB', code + '_examples.m']);
+ for (const [label, href] of codeLinks) {
   const link = document.createElement('a');
   link.textContent = label;
   link.href = href;

@@ -153,6 +153,19 @@ zero on every sample, and the explicit identity verifies this
 particular candidate globally; no training convergence is implied.`,
   note:'The code trains one neuron on two samples and checks the exact candidate. It is not a general PINN solver.'
  },
+ 'Incremental gradient descent': {
+  model:'nonlinear', code:'incremental_gradient', pythonOnly:true,
+  modelDefinitions:'For this scalar example, x is the state, u the input, y the output and t the time. Superscripts a and b identify two trajectories that start from the same state.',
+  equations:'Use the equations above to compute an adjoint gradient along the perturbed trajectory.',
+  assumptions:'The two initial states must match and the paired storage must be nonnegative and vanish on the diagonal. The output difference must have nonzero energy. Both trajectories must remain in the claimed domain. The adjoint requires Jacobians along the perturbed trajectory; a reversed input on the nominal system is not generally the adjoint for a time-varying Jacobian. A finite search gives a trial bound, not a certificate or a globally optimal index.',
+  example:`The scalar system and sinusoidal nominal input are specified above.
+The coefficient norm is fixed at 0.8. Starting from the displayed
+initial coefficients, 80 projected descent steps improve the
+necessary bound on rho from approximately 0.93644 to −1.28192.
+The iteration stops at its limit; convergence is not claimed.
+The code also checks forward and reverse Jacobian propagation.`,
+  note:'The Python example performs a finite-amplitude paired search, checks the reverse Jacobian, and reports the optimizer stop reason. It does not implement a general incremental-passivity solver.'
+ },
  'Two-trajectory storage': {
   model:'nonlinear',
   equations:`Let Δu=uᵃ−uᵇ, Δy=yᵃ−yᵇ. Choose W(xᵃ,xᵇ)≥0,

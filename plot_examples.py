@@ -26,6 +26,9 @@ from scipy.signal import cont2discrete, fftconvolve
 from scipy.sparse.linalg import LinearOperator, eigsh
 
 from hjb_examples import discounted_lqr, nonlinear_hjb, trajectory_riccati
+from incremental_gradient_examples import (
+    HORIZON, basis, gradient_descent, nominal_input, pair_solution,
+)
 
 
 OUT = Path(__file__).resolve().parent / "plots"
@@ -389,6 +392,35 @@ def plot_nonlinear_hjb():
     plt.close(fig)
 
 
+def plot_incremental_gradient():
+    initial = np.array([0.8, 0.0, 0.0, 0.0])
+    final, history, reason = gradient_descent(initial)
+    if history[-1] >= history[0]:
+        raise ArithmeticError("Incremental gradient search did not improve the trial")
+    sol, ratio = pair_solution(final)
+    if abs(ratio - history[-1]) > 1e-8:
+        raise ArithmeticError("Final incremental trial does not match the search history")
+    t = np.linspace(0, HORIZON, 1001)
+    x0, x1 = sol.sol(t)[:2]
+    du = np.array([final @ basis(time, final.size) for time in t])
+    u0 = nominal_input(t)
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.5), constrained_layout=True)
+    axes[0].plot(np.arange(len(history)), 2 * history, color="#0072B2")
+    axes[0].set(xlabel="Gradient step", ylabel=r"Trial bound on $\rho$",
+                title="Matched-start incremental input search")
+    axes[0].text(0.03, 0.05, f"Stop: {reason}", transform=axes[0].transAxes)
+    axes[1].plot(t, u0, label=r"nominal input $u^a$")
+    axes[1].plot(t, u0 + du, label=r"perturbed input $u^b$")
+    axes[1].plot(t, x0, "--", label=r"nominal output $y^a$")
+    axes[1].plot(t, x1, "--", label=r"perturbed output $y^b$")
+    axes[1].set(xlabel="Time (s)", title="Final nonlinear trajectory pair")
+    axes[1].legend(fontsize=9)
+    for ax in axes:
+        ax.grid(alpha=0.25)
+    fig.savefig(OUT / "incremental_gradient.png", dpi=160)
+    plt.close(fig)
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     check_formula()
@@ -400,6 +432,7 @@ def main():
     plot_nonlinear_time()
     plot_hjb_results()
     plot_nonlinear_hjb()
+    plot_incremental_gradient()
     print(f"Saved plots in {OUT}")
 
 

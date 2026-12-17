@@ -101,6 +101,19 @@ const methodMath = {
       String.raw`\theta=1,\quad\epsilon=0,\quad\rho=-2:\qquad R_\theta=x_1^2x_2^2\geq0,\quad L_{\mathrm{residual}}=0`
     ]
   },
+  'Incremental gradient descent': {
+    equations: [
+      String.raw`\Delta u=u^b-u^a,\quad\Delta y=y^b-y^a,\quad x^a(0)=x^b(0),\quad E=\int_0^T\|\Delta y\|^2dt>0,\quad r=\frac{\int_0^T\Delta u^{\mathsf T}\Delta y\,dt}{E},\quad\rho\leq2r\quad(\epsilon=0)`,
+      String.raw`\delta\dot x=A_b\delta x+B_bv,\quad\delta y=C_b\delta x+D_bv,\quad\dot p=-A_b^{\mathsf T}p-C_b^{\mathsf T}w,\quad p(T)=0,\quad\mathcal T_b^*w=B_b^{\mathsf T}p+D_b^{\mathsf T}w`,
+      String.raw`\Delta u=\sum_i c_i\varphi_i,\quad g_i=\frac1E\int_0^T\varphi_i^{\mathsf T}[\Delta y+\mathcal T_b^*(\Delta u-2r\Delta y)]\,dt,\quad g_\perp=g-\frac{c^{\mathsf T}g}{R^2}c`,
+      String.raw`c_{\mathrm{new}}=R\frac{c-\alpha g_\perp}{\|c-\alpha g_\perp\|},\quad \frac{d\zeta}{ds}=-A_b(T-s)\zeta-B_b(T-s)v(T-s),\quad \zeta(0)=\delta x(T)`
+    ],
+    example: [
+      String.raw`\dot x=x-x^3+u,\quad y=x,\quad x^a(0)=x^b(0)=-1,\quad u^a=0.8\sin(1.2t),\quad T=4`,
+      String.raw`u^b=u^a+\sum_{i=0}^3 c_i\cos(i\pi t/4),\quad \|c\|=R=0.8,\quad c_{\mathrm{initial}}=(0.8,0,0,0),\quad\epsilon=0`,
+      String.raw`2r_{\mathrm{initial}}\approx0.93644,\quad 2r_{\mathrm{after\ 80\ steps}}\approx-1.28192`
+    ]
+  },
   'Two-trajectory storage': {
     equations: [
       String.raw`\Delta u=u^a-u^b,\quad\Delta y=y^a-y^b,\quad W(x^a,x^b)\geq0,\quad W(x,x)=0`,
